@@ -530,6 +530,7 @@
   }
   .grid-cumul .panel-cumul{ grid-column: span 3; }
   .grid-cumul .panel-traffic{ grid-column: span 1; }
+  .panel-ventes-jour{ margin-bottom:18px; }
   .panel-traffic-stack{ display:flex; flex-direction:column; gap:18px; height:100%; }
   .panel-traffic-stack .stat-card-daily{ flex:1; display:flex; flex-direction:column; justify-content:center; }
   .stat-daily-title{ font-size:15.5px; font-weight:700; color:var(--text); margin:0 0 8px 0; }
@@ -1368,6 +1369,23 @@ html.shell-mobile #phoneShell{display:flex;align-items:center;justify-content:ce
       </div>
     </section>
 
+    <section class="panel-ventes-jour">
+      <div class="panel settings-card">
+        <div class="panel-head">
+          <div>
+            <p class="panel-title">Ventes théoriques du jour</p>
+            <p class="panel-sub" id="vjDateLabel">—</p>
+          </div>
+          <button class="btn-secondary btn-add-year" id="btnAddVente">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            Ajouter une vente
+          </button>
+        </div>
+        <div class="obj-stats-row" id="vjStatsRow"></div>
+        <div id="vjVentesTableWrap" style="margin-top:18px;"></div>
+      </div>
+    </section>
+
     <section class="panel">
       <div class="panel-head">
         <div>
@@ -1518,21 +1536,6 @@ html.shell-mobile #phoneShell{display:flex;align-items:center;justify-content:ce
     </div>
 
     <div id="page-ventes-jour" class="page">
-      <div class="panel settings-card">
-        <div class="panel-head">
-          <div>
-            <p class="panel-title">Ventes théoriques du jour</p>
-            <p class="panel-sub" id="vjDateLabel">—</p>
-          </div>
-          <button class="btn-secondary btn-add-year" id="btnAddVente">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            Ajouter une vente
-          </button>
-        </div>
-        <div class="obj-stats-row" id="vjStatsRow"></div>
-        <div id="vjVentesTableWrap" style="margin-top:18px;"></div>
-      </div>
-
       <div class="panel obj-card">
         <div class="panel-head">
           <div>
