@@ -4243,6 +4243,38 @@ html.shell-mobile #phoneShell{display:flex;align-items:center;justify-content:ce
     const tick = { color: '#8b93b0' }, grid = { color: 'rgba(255,255,255,0.06)' };
     const fmtTip = c => ' ' + c.dataset.label + ' : ' + annEur(c.parsed.y);
 
+    // Delta réalisé − objectif affiché au survol (vert si ≥ 0, rouge si < 0)
+    const annEurSigned = n => (n > 0 ? '+' : n < 0 ? '−' : '') + annEur(Math.abs(n));
+    const makeDeltaPlugin = (id, cumulative) => ({ id, afterDraw(ch){
+      const act = ch.tooltip && ch.tooltip.getActiveElements ? ch.tooltip.getActiveElements() : [];
+      if(!act.length) return;
+      const idx = act[0].index;
+      const rows = [];
+      items.forEach(it => {
+        if(it.y === cy && idx > cm) return;
+        let real = 0, obj = 0;
+        if(cumulative){ for(let i = 0; i <= idx; i++){ real += it.d.months[i][key]; obj += it.d.months[i][objKey]; } }
+        else { real = it.d.months[idx][key]; obj = it.d.months[idx][objKey]; }
+        if(!(obj > 0)) return;
+        const d = Math.round(real) - Math.round(obj);
+        rows.push({ txt: it.y + ' : ' + annEurSigned(d), pos: d >= 0 });
+      });
+      if(!rows.length) return;
+      const c = ch.ctx, a = ch.chartArea, pad = 8, lh = 17;
+      c.save();
+      c.font = '600 12px sans-serif';
+      const title = 'Δ réalisé − objectif';
+      const w = Math.max(c.measureText(title).width, ...rows.map(r => c.measureText(r.txt).width)) + pad * 2;
+      const h = pad * 2 + lh * (rows.length + 1) - 4;
+      const x = a.left + 8, y = a.top + 8;
+      c.fillStyle = 'rgba(15,18,32,0.92)'; c.strokeStyle = 'rgba(255,255,255,0.18)'; c.lineWidth = 1;
+      c.beginPath(); c.roundRect(x, y, w, h, 6); c.fill(); c.stroke();
+      c.textBaseline = 'top';
+      c.fillStyle = '#c7cce0'; c.fillText(title, x + pad, y + pad);
+      rows.forEach((r, i) => { c.fillStyle = r.pos ? '#22c55e' : '#ef4444'; c.fillText(r.txt, x + pad, y + pad + lh * (i + 1)); });
+      c.restore();
+    }});
+
     const cumDatasets = [];
     items.forEach(it => {
       const col = annualColor(it.y); let acc = 0, accO = 0;
@@ -4260,7 +4292,7 @@ html.shell-mobile #phoneShell{display:flex;align-items:center;justify-content:ce
     }};
     if(annualCumulChart) annualCumulChart.destroy();
     annualCumulChart = new Chart(document.getElementById('annualCumulChart'), {
-      type: 'line', data: { labels: MONTHS_SHORT, datasets: cumDatasets }, plugins: [todayPlugin],
+      type: 'line', data: { labels: MONTHS_SHORT, datasets: cumDatasets }, plugins: [todayPlugin, makeDeltaPlugin('annualDeltaCumul', true)],
       options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
         plugins: { legend: { labels: { color: '#c7cce0', usePointStyle: true, boxWidth: 8 } }, tooltip: { callbacks: { label: fmtTip } } },
         scales: { x: { ticks: tick, grid }, y: { ticks: { ...tick, callback: v => v.toLocaleString('fr-FR') }, grid } } }
@@ -4269,8 +4301,8 @@ html.shell-mobile #phoneShell{display:flex;align-items:center;justify-content:ce
     const barDatasets = items.map(it => ({ label: String(it.y), data: it.d.months.map(m => Math.round(m[key])), backgroundColor: annualColor(it.y), borderRadius: 4 }));
     if(annualMonthChart) annualMonthChart.destroy();
     annualMonthChart = new Chart(document.getElementById('annualMonthChart'), {
-      type: 'bar', data: { labels: MONTHS_SHORT, datasets: barDatasets },
-      options: { responsive: true, maintainAspectRatio: false,
+      type: 'bar', data: { labels: MONTHS_SHORT, datasets: barDatasets }, plugins: [makeDeltaPlugin('annualDeltaMonth', false)],
+      options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
         plugins: { legend: { labels: { color: '#c7cce0', usePointStyle: true, boxWidth: 8 } }, tooltip: { callbacks: { label: fmtTip } } },
         scales: { x: { ticks: tick, grid: { display: false } }, y: { ticks: { ...tick, callback: v => v.toLocaleString('fr-FR') }, grid } } }
     });
