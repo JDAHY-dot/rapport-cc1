@@ -496,6 +496,10 @@
   .stat-delta{ font-size:12.5px; font-weight:700; padding: 2px 7px; border-radius:6px; }
   .stat-delta.up{ color: var(--green); background: rgba(52,211,153,0.12); }
   .stat-delta.down{ color: var(--red); background: rgba(247,92,92,0.12); }
+  .stat-delta.zero{ color: var(--muted); background: rgba(127,127,135,0.12); }
+  .stats-analytics .stat-analytics-row{ flex-wrap:wrap; }
+  .card-delta{ margin-left:auto; align-self:center; white-space:nowrap; }
+  .card-delta:empty{ display:none; }
 
   /* Cartes Analytics (Dashboard) : CA réalisé/objectif, Marge réalisée/objectif */
   .stat-analytics-title{ font-size:18px; font-weight:800; color:var(--text); letter-spacing:0.3px; text-transform:uppercase; }
@@ -1285,6 +1289,7 @@ html.shell-mobile #phoneShell{display:flex;align-items:center;justify-content:ce
           <span class="stat-analytics-value" id="analyticsCaCumul">0 €</span>
           <span class="stat-analytics-sep">/</span>
           <span class="stat-analytics-target" id="analyticsCaObjectif">0 €</span>
+          <span class="stat-delta card-delta" id="analyticsCaDelta" title="Écart réalisé − objectif"></span>
         </div>
         <div class="vj-progress-row">
           <div class="vj-progress-track"><div class="vj-progress-fill" id="analyticsCaFill"></div></div>
@@ -1302,6 +1307,7 @@ html.shell-mobile #phoneShell{display:flex;align-items:center;justify-content:ce
           <span class="stat-analytics-value" id="analyticsMargeCumul">0 €</span>
           <span class="stat-analytics-sep">/</span>
           <span class="stat-analytics-target" id="analyticsMargeObjectif">0 €</span>
+          <span class="stat-delta card-delta" id="analyticsMargeDelta" title="Écart réalisé − objectif"></span>
         </div>
         <div class="vj-progress-row">
           <div class="vj-progress-track"><div class="vj-progress-fill" id="analyticsMargeFill"></div></div>
@@ -1412,13 +1418,13 @@ html.shell-mobile #phoneShell{display:flex;align-items:center;justify-content:ce
           <div class="stat-card">
             <div class="stat-top"><div class="stat-analytics-title">CHIFFRE D'AFFAIRE</div><div class="stat-period" id="annualCaPeriod">—</div></div>
             <div class="stat-label">Réalisé / Objectif</div>
-            <div class="stat-analytics-row"><span class="stat-analytics-value" id="annualCaCumul">0 €</span><span class="stat-analytics-sep">/</span><span class="stat-analytics-target" id="annualCaObjectif">0 €</span></div>
+            <div class="stat-analytics-row"><span class="stat-analytics-value" id="annualCaCumul">0 €</span><span class="stat-analytics-sep">/</span><span class="stat-analytics-target" id="annualCaObjectif">0 €</span><span class="stat-delta card-delta" id="annualCaDelta" title="Écart réalisé − objectif"></span></div>
             <div class="vj-progress-row"><div class="vj-progress-track"><div class="vj-progress-fill" id="annualCaFill"></div></div><span class="vj-progress-pct" id="annualCaPct">0 %</span></div>
           </div>
           <div class="stat-card">
             <div class="stat-top"><div class="stat-analytics-title">MARGE</div><div class="stat-period" id="annualMargePeriod">—</div></div>
             <div class="stat-label">Réalisé / Objectif</div>
-            <div class="stat-analytics-row"><span class="stat-analytics-value" id="annualMargeCumul">0 €</span><span class="stat-analytics-sep">/</span><span class="stat-analytics-target" id="annualMargeObjectif">0 €</span></div>
+            <div class="stat-analytics-row"><span class="stat-analytics-value" id="annualMargeCumul">0 €</span><span class="stat-analytics-sep">/</span><span class="stat-analytics-target" id="annualMargeObjectif">0 €</span><span class="stat-delta card-delta" id="annualMargeDelta" title="Écart réalisé − objectif"></span></div>
             <div class="vj-progress-row"><div class="vj-progress-track"><div class="vj-progress-fill" id="annualMargeFill"></div></div><span class="vj-progress-pct" id="annualMargePct">0 %</span></div>
           </div>
           <div class="stat-card stat-card-nobar">
@@ -3860,6 +3866,8 @@ html.shell-mobile #phoneShell{display:flex;align-items:center;justify-content:ce
       [caFillEl, margeFillEl].forEach(el=>{ el.style.width = '0%'; el.classList.remove('over'); });
       [caPctEl, margePctEl].forEach(el=>{ el.textContent = '0 %'; el.classList.remove('over'); });
       if(margePctMensuelEl) margePctMensuelEl.textContent = '0 %';
+      setCardDelta('analyticsCaDelta', 0, 0);
+      setCardDelta('analyticsMargeDelta', 0, 0);
 
       if(caJourReelEl) caJourReelEl.textContent = '0 €';
       if(caJourTheoriqueEl) caJourTheoriqueEl.textContent = '0 €';
@@ -3923,6 +3931,8 @@ html.shell-mobile #phoneShell{display:flex;align-items:center;justify-content:ce
 
     applyProgress(cumulCa, objCa, caFillEl, caPctEl, caCumulEl, caObjectifEl);
     applyProgress(cumulMarge, objMarge, margeFillEl, margePctEl, margeCumulEl, margeObjectifEl);
+    setCardDelta('analyticsCaDelta', cumulCa, objCa);
+    setCardDelta('analyticsMargeDelta', cumulMarge, objMarge);
 
     // % de marge mensuel = marge réalisée / CA réalisé (indépendant des objectifs, sans barre de progression)
     if(margePctMensuelEl){
@@ -4225,9 +4235,22 @@ html.shell-mobile #phoneShell{display:flex;align-items:center;justify-content:ce
     });
   }
 
+  // Delta réalisé − objectif des cartes CA / Marge : vert si positif, rouge si négatif
+  function setCardDelta(id, real, obj){
+    const el = document.getElementById(id);
+    if(!el) return;
+    if(!(obj > 0)){ el.textContent = ''; return; }
+    const d = Math.round(real) - Math.round(obj);
+    el.textContent = (d > 0 ? '+' : d < 0 ? '−' : '') + formatNumber(Math.abs(d).toFixed(0)) + ' €';
+    el.classList.toggle('up', d > 0);
+    el.classList.toggle('down', d < 0);
+    el.classList.toggle('zero', d === 0);
+  }
+
   function annualSetKpi(prefix, real, obj, period){
     document.getElementById('annual' + prefix + 'Cumul').textContent = annEur(real);
     document.getElementById('annual' + prefix + 'Objectif').textContent = annEur(obj);
+    setCardDelta('annual' + prefix + 'Delta', real, obj);
     const pct = obj > 0 ? (real / obj) * 100 : 0;
     const fill = document.getElementById('annual' + prefix + 'Fill'), pe = document.getElementById('annual' + prefix + 'Pct');
     fill.style.width = Math.min(pct, 100) + '%';
